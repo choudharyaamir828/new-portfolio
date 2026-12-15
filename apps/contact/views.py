@@ -11,7 +11,7 @@ from apps.contact.notifications import notify_owner
 
 
 class ContactMessageCreateView(CreateAPIView):
-    """Save the contact message before requesting a notification through Resend."""
+    """Save the contact message before requesting a notification through the profile’s Resend settings."""
 
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer

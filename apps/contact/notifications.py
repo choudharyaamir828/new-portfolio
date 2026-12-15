@@ -2,52 +2,67 @@
 import json
 import logging
 from http.client import HTTPException, HTTPSConnection
+from uuid import uuid4
 
 from django.conf import settings
-from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
+
+from .credentials import get_key
 
 logger = logging.getLogger(__name__)
 
 
-def notify_owner(message):
-    """True means provider acceptance, not delivery to the recipient's inbox."""
-    if message.email_sent:
-        return True
-    if not settings.RESEND_API_KEY or not message.recipient_email:
+@sensitive_variables()
+def _send(profile_id, recipient, subject, text, request_id, reply_to=None):
+    key = get_key(profile_id)
+    if not key or not recipient:
         return False
-
     payload = {
         "from": settings.RESEND_FROM_EMAIL,
-        "to": [message.recipient_email],
-        "reply_to": message.email,
-        "subject": "Portfolio contact: " + " ".join(message.subject.splitlines()),
-        "text": f"From: {message.name} <{message.email}>\n\n{message.message}",
+        "to": [recipient],
+        "subject": subject,
+        "text": text,
     }
+    if reply_to:
+        payload["reply_to"] = reply_to
     headers = {
-        "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+        "Authorization": f"Bearer {key}",
         "Content-Type": "application/json",
         "User-Agent": "PortfolioStudio/1.0",
-        "Idempotency-Key": f"contact-{message.pk}-{message.created_at.isoformat()}",
+        "Idempotency-Key": request_id,
     }
     client = HTTPSConnection("api.resend.com", timeout=4)
     try:
         client.request("POST", "/emails", body=json.dumps(payload).encode(), headers=headers)
         response = client.getresponse()
         if not 200 <= response.status < 300:
-            logger.warning("Resend rejected contact %s (HTTP %s)", message.pk, response.status)
+            logger.warning("Resend rejected %s (HTTP %s)", request_id, response.status)
             return False
         result = json.loads(response.read())
-        if not isinstance(result, dict) or not result.get("id"):
-            logger.warning("Resend returned no ID for contact %s", message.pk)
-            return False
+        return isinstance(result, dict) and bool(result.get("id"))
     except (OSError, HTTPException, ValueError) as exc:
-        # Do not expose request headers or visitor details in logs.
-        logger.warning("Resend unavailable for contact %s (%s)", message.pk, type(exc).__name__)
+        logger.warning("Resend unavailable for %s (%s)", request_id, type(exc).__name__)
         return False
     finally:
         client.close()
 
-    message.email_sent = True
-    message.updated_at = timezone.now()
-    message.save(update_fields=["email_sent", "updated_at"])
-    return True
+
+def send_test(profile):
+    return _send(profile.pk, profile.email, "Portfolio Studio test",
+                 "Your portfolio can send email notifications through Resend.", f"test-{uuid4()}")
+
+
+def notify_owner(message):
+    """True means provider acceptance, not delivery to the recipient's inbox."""
+    if message.email_sent:
+        return True
+    accepted = _send(
+        message.profile_id, message.recipient_email,
+        "Portfolio contact: " + " ".join(message.subject.splitlines()),
+        f"From: {message.name} <{message.email}>\n\n{message.message}",
+        f"contact-{message.pk}-{message.created_at.isoformat()}", reply_to=message.email,
+    )
+    if accepted:
+        message.email_sent = True
+        message.save(update_fields=["email_sent", "updated_at"])
+    return accepted

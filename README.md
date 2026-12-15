@@ -67,8 +67,14 @@ For multi-user portfolio support, use a profile `username` and filter API reques
 ## Contact Email Delivery
 
 The API saves each valid message first. A missing key or failed email request
-leaves the message available in the dashboard inbox. Use the backend service
-environment to set `RESEND_API_KEY` to a sending-only key. Never publish the key.
+leaves the message available in the dashboard inbox. In /dashboard/email/, enter a sending-only Resend key and confirm your
+admin password. Use Send test email to verify the configured sender. The saved
+profile key overrides an optional server-wide RESEND_API_KEY. Removing it
+restores that fallback. Revoke old keys in Resend separately.
+
+Profile keys use Fernet encryption derived from the Django SECRET_KEY. Keep
+that server secret stable and private. If you rotate it, replace profile keys
+through the dashboard. Use a persistent database. Never commit database files.
 
 The default sender `onboarding@resend.dev` is for testing with the account's own
 email. For production, verify a sending domain in Resend and set

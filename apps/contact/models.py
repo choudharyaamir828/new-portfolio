@@ -24,3 +24,8 @@ class ContactMessage(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.name} - {self.subject}"
+
+
+class NotificationSettings(TimeStampedModel):
+    profile = models.OneToOneField("about.Profile", on_delete=models.CASCADE)
+    encrypted_key = models.TextField(editable=False)
