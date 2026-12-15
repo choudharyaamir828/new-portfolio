@@ -30,7 +30,11 @@ class HealthCheckView(APIView):
             storage_ready = False
 
         return Response(
-            {"status": "ok" if database_ok else "degraded", "database": database_ok,
-             "notification_storage_ready": storage_ready},
+            {
+                "status": "ok" if database_ok else "degraded",
+                "database": database_ok,
+                "database_engine": connection.vendor,
+                "notification_storage_ready": storage_ready,
+            },
             status=status.HTTP_200_OK if database_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
         )

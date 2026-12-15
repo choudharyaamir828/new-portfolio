@@ -31,7 +31,8 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="profile",
             name="username",
-            field=models.SlugField(blank=True, max_length=60, null=True),
+            # The final unique field creates the PostgreSQL pattern index.
+            field=models.SlugField(blank=True, max_length=60, null=True, db_index=False),
         ),
         migrations.RunPython(populate_profile_usernames, migrations.RunPython.noop),
         migrations.AlterField(

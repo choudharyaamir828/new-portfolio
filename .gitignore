@@ -8,3 +8,5 @@ __pycache__/
 staticfiles/
 *.dump
 *.backup
+*.sqlite3
+*.sqlite3-*

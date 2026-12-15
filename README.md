@@ -146,10 +146,17 @@ See [`DEPLOYMENT.md`](../DEPLOYMENT.md) for the full frontend + backend flow.
 ## Free Render + Supabase deployment
 
 Use Render Free with `./build.sh` as the build command and `bash start.sh` as the start command.
-Set DATABASE_URL in Render to the Supabase Connect > Session pooler connection URI (port 5432).
+Set DATABASE_URL in Render to the dedicated application role's Supabase Session pooler URI (port 5432).
+Keep Django tables in the private portfolio_app schema. Set the portfolio_django
+role's default search path to portfolio_app and verify it before running migrations.
+The anon and authenticated API roles must not have access to this schema.
 Replace the password placeholder with the database password; URL-encode special characters.
 Never put this URI in frontend VITE variables, GitHub, or chat. The Supabase HTTPS project URL is not a database connection URI.
-The application requires TLS for PostgreSQL connections. Leaving DATABASE_URL empty uses local SQLite.
+The application requires TLS for PostgreSQL connections. Leaving DATABASE_URL empty uses
+local SQLite. Check that /api/v1/health/ reports database_engine as postgresql and
+notification_storage_ready as true after deploying. Never commit SQLite files or
+copy old session data, publicly exposed password hashes or encrypted API keys into
+a new environment. Re-enter the Resend key using the production dashboard.
 
 The start script runs Django migrations to create tables. Existing SQLite portfolio data and admin accounts
 are not transferred automatically; preserve the source database and import its data separately.
