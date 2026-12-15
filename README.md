@@ -66,22 +66,18 @@ For multi-user portfolio support, use a profile `username` and filter API reques
 
 ## Contact Email Delivery
 
-Contact form submissions are saved in the database and can also send an email notification.
+The API saves each valid message first. A missing key or failed email request
+leaves the message available in the dashboard inbox. Use the backend service
+environment to set `RESEND_API_KEY` to a sending-only key. Never publish the key.
 
-Set these backend environment variables:
+The default sender `onboarding@resend.dev` is for testing with the account's own
+email. For production, verify a sending domain in Resend and set
+`RESEND_FROM_EMAIL` to an address on it. The recipient comes from the profile
+or `CONTACT_FALLBACK_EMAIL`. Reply-To uses the visitor's email address.
 
-```bash
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_HOST_USER=your-email@gmail.com
-EMAIL_HOST_PASSWORD=your-app-password
-EMAIL_USE_TLS=True
-DEFAULT_FROM_EMAIL=your-email@gmail.com
-CONTACT_FALLBACK_EMAIL=
-```
-
-For Gmail, use an App Password instead of your normal account password.
+`email_sent` records provider acceptance. Check Resend logs for final delivery.
+After fixing a configuration problem, open the saved message in the dashboard
+and request a notification. Keep the deployment database and uploads persistent.
 
 Run the development server:
 
@@ -153,5 +149,5 @@ The start script runs Django migrations to create tables. Existing SQLite portfo
 are not transferred automatically; preserve the source database and import its data separately.
 Database records in Supabase survive Render restarts. Uploaded files still need external storage;
 local Render uploads remain ephemeral. No paid Render disk or Render PostgreSQL instance is created.
-Free Render blocks SMTP ports 25/465/587; the current Gmail SMTP delivery needs a different setup.
+Portfolio notifications use HTTPS without an SMTP connection.
 See https://supabase.com/docs/guides/database/connecting-to-postgres for connection options.

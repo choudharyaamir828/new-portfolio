@@ -159,6 +159,8 @@ DEFAULT_FROM_EMAIL = config(
     "DEFAULT_FROM_EMAIL",
     default=EMAIL_HOST_USER or "no-reply@portfolio.local",
 )
+RESEND_API_KEY = config("RESEND_API_KEY", default="").strip()
+RESEND_FROM_EMAIL = config("RESEND_FROM_EMAIL", default="Portfolio <onboarding@resend.dev>")
 CONTACT_FALLBACK_EMAIL = config("CONTACT_FALLBACK_EMAIL", default="")
 
 REST_FRAMEWORK = {
