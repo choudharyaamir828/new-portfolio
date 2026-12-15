@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "apps.core",
+    "admin_dashboard",
     "apps.about",
     "apps.projects",
     "apps.skills",

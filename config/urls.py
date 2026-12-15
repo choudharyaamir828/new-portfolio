@@ -7,6 +7,7 @@ from django.views.static import serve
 from apps.core.views import HealthCheckView
 
 urlpatterns = [
+    path("dashboard/", include("admin_dashboard.urls")),
     path("admin/", admin.site.urls),
     path(
         "api/v1/",
